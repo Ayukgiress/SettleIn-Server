@@ -1,0 +1,56 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  OneToOne,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
+import { UserProfile } from './user-profile.entity';
+import { TimelineItem } from '../../timeline/entities/timeline-item.entity';
+import { DocumentMark } from '../../timeline/entities/document-mark.entity';
+import { ChatLog } from '../../chat/entities/chat-log.entity';
+import { RefreshToken } from '../../auth/entities/refresh-token.entity';
+import { AnalyticsEvent } from '../../analytics/entities/analytics-event.entity';
+
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ unique: true })
+  email: string;
+
+  @Column({ name: 'password_hash' })
+  passwordHash: string;
+
+  @Column({ length: 5, default: 'en' })
+  language: string;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @DeleteDateColumn({ name: 'deleted_at' })
+  deletedAt: Date | null;
+
+  @OneToOne(() => UserProfile, (profile) => profile.user, { cascade: true })
+  @JoinColumn({ name: 'user_id' })
+  profile: UserProfile;
+
+  @OneToMany(() => TimelineItem, (item) => item.user, { cascade: true })
+  timelineItems: TimelineItem[];
+
+  @OneToMany(() => DocumentMark, (mark) => mark.user, { cascade: true })
+  documentMarks: DocumentMark[];
+
+  @OneToMany(() => ChatLog, (log) => log.user, { cascade: true })
+  chatLogs: ChatLog[];
+
+  @OneToMany(() => RefreshToken, (token) => token.user, { cascade: true })
+  refreshTokens: RefreshToken[];
+
+  @OneToMany(() => AnalyticsEvent, (event) => event.user)
+  analyticsEvents: AnalyticsEvent[];
+}
