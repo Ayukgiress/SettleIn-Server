@@ -9,10 +9,11 @@ import { CountryPackVersion } from '../modules/country-packs/entities/country-pa
 import { PackChunk } from '../modules/country-packs/entities/pack-chunk.entity';
 import { TimelineItem } from '../modules/timeline/entities/timeline-item.entity';
 import { DocumentMark } from '../modules/timeline/entities/document-mark.entity';
+import { DocumentAttachment } from '../modules/timeline/entities/document-attachment.entity';
 
 config();
 
-const entities = [User, UserProfile, RefreshToken, ChatLog, AnalyticsEvent, CountryPackVersion, PackChunk, TimelineItem, DocumentMark];
+const entities = [User, UserProfile, RefreshToken, ChatLog, AnalyticsEvent, CountryPackVersion, PackChunk, TimelineItem, DocumentMark, DocumentAttachment];
 const migrations = [__dirname + '/migrations/*{.ts,.js}'];
 
 export const dataSourceOptions: DataSourceOptions = {

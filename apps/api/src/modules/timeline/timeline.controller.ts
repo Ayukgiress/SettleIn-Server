@@ -7,8 +7,12 @@ import {
   Param,
   Body,
   UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse, ApiConsumes } from '@nestjs/swagger';
 import { TimelineService } from './timeline.service';
 import { TimelineResponseDto } from './dto/timeline-response.dto';
 import { TimelineItemResponseDto } from './dto/timeline-item-response.dto';
@@ -64,6 +68,22 @@ export class TimelineController {
     @Body() dto: SyncRequestDto,
   ): Promise<SyncResponseDto> {
     return this.timelineService.sync(user.id, dto);
+  }
+
+  @Post('documents/:itemKey/:docKey/upload')
+  @ApiOperation({ summary: 'Upload a document photo' })
+  @ApiConsumes('multipart/form-data')
+  @ApiParam({ name: 'itemKey', example: 'apply_sin' })
+  @ApiParam({ name: 'docKey', example: 'sin_application' })
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadDocumentFile(
+    @CurrentUser() user: User,
+    @Param('itemKey') itemKey: string,
+    @Param('docKey') docKey: string,
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<{ fileUrl: string }> {
+    if (!file) throw new BadRequestException('No file uploaded');
+    return this.timelineService.saveDocumentAttachment(user.id, itemKey, docKey, file);
   }
 
   @Put('documents/:itemKey/:docKey')

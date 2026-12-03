@@ -5,8 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, EntityManager, In } from 'typeorm';
+import { join } from 'path';
 import { TimelineItem } from './entities/timeline-item.entity';
 import { DocumentMark } from './entities/document-mark.entity';
+import { DocumentAttachment } from './entities/document-attachment.entity';
 import { CountryPackVersion } from '@modules/country-packs/entities/country-pack-version.entity';
 import { UserProfile } from '@modules/users/entities/user-profile.entity';
 import { TimelineResponseDto } from './dto/timeline-response.dto';
@@ -28,9 +30,37 @@ export class TimelineService {
     private timelineRepository: Repository<TimelineItem>,
     @InjectRepository(DocumentMark)
     private documentMarkRepository: Repository<DocumentMark>,
+    @InjectRepository(DocumentAttachment)
+    private documentAttachmentRepository: Repository<DocumentAttachment>,
     @InjectRepository(CountryPackVersion)
     private packRepository: Repository<CountryPackVersion>,
   ) {}
+
+  async saveDocumentAttachment(
+    userId: string,
+    itemKey: string,
+    docKey: string,
+    file: Express.Multer.File,
+  ): Promise<{ fileUrl: string }> {
+    const existing = await this.documentAttachmentRepository.findOne({
+      where: { userId, itemKey, docKey },
+    });
+
+    const filePath = join('uploads', file.filename);
+
+    if (existing) {
+      existing.filePath = filePath;
+      existing.mimeType = file.mimetype;
+      await this.documentAttachmentRepository.save(existing);
+    } else {
+      await this.documentAttachmentRepository.save(
+        this.documentAttachmentRepository.create({ userId, itemKey, docKey, filePath, mimeType: file.mimetype }),
+      );
+    }
+
+    const baseUrl = (process.env.API_BASE_URL ?? '').replace(/\/$/, '');
+    return { fileUrl: `${baseUrl}/uploads/${file.filename}` };
+  }
 
   async regenerateTimeline(userId: string, packVersionId: string): Promise<void> {
     const pack = await this.packRepository.findOne({
