@@ -5,8 +5,8 @@ export class ChatResponseDto {
   answer: string;
 
   @ApiProperty({ type: [String] })
-  citations: string[];
+  sources: string[];
 
   @ApiProperty()
-  disclaimer: string;
+  fallback: boolean;
 }

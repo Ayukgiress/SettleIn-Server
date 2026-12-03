@@ -21,7 +21,7 @@ export class AnalyticsController {
     @CurrentUser() user: User | null,
     @Body() dto: AnalyticsEventDto,
   ): Promise<{ success: boolean }> {
-    await this.analyticsService.trackEvent(user?.id || null, dto.eventName, dto.props || {});
+    await this.analyticsService.trackEvent(user?.id || null, dto.event, { ts: dto.ts });
     return { success: true };
   }
 }

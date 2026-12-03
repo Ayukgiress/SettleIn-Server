@@ -174,8 +174,8 @@ export class ChatService {
 
     return {
       answer: finalAnswer,
-      citations: finalCitations,
-      disclaimer: 'General information only, not legal advice.',
+      sources: retrievedChunks.map((c) => c.sourceUrl || c.chunkKey),
+      fallback: refused,
     };
   }
 
