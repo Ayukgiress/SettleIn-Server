@@ -13,10 +13,10 @@ export class AnalyticsEvent {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'user_id', nullable: true })
+  @Column({ name: 'user_id', type: 'varchar', nullable: true })
   userId: string | null;
 
-  @Column({ name: 'event_name' })
+  @Column({ name: 'event_name', type: 'varchar' })
   eventName: string;
 
   @Column({ name: 'props', type: 'jsonb' })

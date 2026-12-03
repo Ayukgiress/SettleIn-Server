@@ -14,13 +14,13 @@ export class PackChunk {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'pack_version_id' })
+  @Column({ name: 'pack_version_id', type: 'varchar' })
   packVersionId: string;
 
-  @Column({ name: 'item_key' })
+  @Column({ name: 'item_key', type: 'varchar' })
   itemKey: string;
 
-  @Column({ name: 'language', length: 5 })
+  @Column({ name: 'language', type: 'varchar', length: 5 })
   language: string;
 
   @Column({ name: 'text', type: 'text' })

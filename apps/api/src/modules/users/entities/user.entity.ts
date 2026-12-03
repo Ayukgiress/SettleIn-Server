@@ -20,13 +20,13 @@ export class User {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true })
+  @Column({ type: 'varchar', unique: true })
   email: string;
 
-  @Column({ name: 'password_hash' })
+  @Column({ name: 'password_hash', type: 'varchar' })
   passwordHash: string;
 
-  @Column({ length: 5, default: 'en' })
+  @Column({ type: 'varchar', length: 5, default: 'en' })
   language: string;
 
   @CreateDateColumn({ name: 'created_at' })
@@ -36,7 +36,6 @@ export class User {
   deletedAt: Date | null;
 
   @OneToOne(() => UserProfile, (profile) => profile.user, { cascade: true })
-  @JoinColumn({ name: 'user_id' })
   profile: UserProfile;
 
   @OneToMany(() => TimelineItem, (item) => item.user, { cascade: true })

@@ -12,25 +12,25 @@ export class UserProfile {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })
   userId: string;
 
-  @Column({ name: 'destination_region' })
+  @Column({ name: 'destination_region', type: 'varchar' })
   destinationRegion: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   status: string;
 
   @Column({ name: 'arrival_date', type: 'date' })
   arrivalDate: Date;
 
-  @Column({ name: 'permit_type' })
+  @Column({ name: 'permit_type', type: 'varchar' })
   permitType: string;
 
   @Column({ name: 'job_start_date', type: 'date', nullable: true })
   jobStartDate: Date | null;
 
-  @Column({ name: 'origin_country', length: 2, nullable: true })
+  @Column({ name: 'origin_country', type: 'varchar', length: 2, nullable: true })
   originCountry: string | null;
 
-  @Column({ name: 'education_level', nullable: true })
+  @Column({ name: 'education_level', type: 'varchar', nullable: true })
   educationLevel: string | null;
 
   @OneToOne(() => User, (user) => user.profile)

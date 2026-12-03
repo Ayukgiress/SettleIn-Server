@@ -2,7 +2,6 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  CreateDateColumn,
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
@@ -18,19 +17,19 @@ export class TimelineItem {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'user_id' })
+  @Column({ name: 'user_id', type: 'varchar' })
   userId: string;
 
-  @Column({ name: 'pack_version_id' })
+  @Column({ name: 'pack_version_id', type: 'varchar' })
   packVersionId: string;
 
-  @Column({ name: 'item_key' })
+  @Column({ name: 'item_key', type: 'varchar' })
   itemKey: string;
 
   @Column({ name: 'due_date', type: 'date' })
   dueDate: Date;
 
-  @Column({ name: 'status', default: 'not_started' })
+  @Column({ name: 'status', type: 'varchar', default: 'not_started' })
   status: 'not_started' | 'in_progress' | 'done';
 
   @Column({ name: 'priority', type: 'int' })

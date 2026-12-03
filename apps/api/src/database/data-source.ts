@@ -1,9 +1,18 @@
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { config } from 'dotenv';
+import { User } from '../modules/users/entities/user.entity';
+import { UserProfile } from '../modules/users/entities/user-profile.entity';
+import { RefreshToken } from '../modules/auth/entities/refresh-token.entity';
+import { ChatLog } from '../modules/chat/entities/chat-log.entity';
+import { AnalyticsEvent } from '../modules/analytics/entities/analytics-event.entity';
+import { CountryPackVersion } from '../modules/country-packs/entities/country-pack-version.entity';
+import { PackChunk } from '../modules/country-packs/entities/pack-chunk.entity';
+import { TimelineItem } from '../modules/timeline/entities/timeline-item.entity';
+import { DocumentMark } from '../modules/timeline/entities/document-mark.entity';
 
 config();
 
-const entities = [__dirname + '/../modules/**/entities/*.entity{.ts,.js}'];
+const entities = [User, UserProfile, RefreshToken, ChatLog, AnalyticsEvent, CountryPackVersion, PackChunk, TimelineItem, DocumentMark];
 const migrations = [__dirname + '/migrations/*{.ts,.js}'];
 
 export const dataSourceOptions: DataSourceOptions = {

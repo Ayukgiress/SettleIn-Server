@@ -2,7 +2,6 @@ import {
   Entity,
   PrimaryGeneratedColumn,
   Column,
-  CreateDateColumn,
   OneToMany,
 } from 'typeorm';
 import { TimelineItem } from '../../timeline/entities/timeline-item.entity';
@@ -13,16 +12,16 @@ export class CountryPackVersion {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'country_code', length: 2 })
+  @Column({ name: 'country_code', type: 'varchar', length: 2 })
   countryCode: string;
 
-  @Column({ name: 'region' })
+  @Column({ name: 'region', type: 'varchar' })
   region: string;
 
   @Column({ name: 'version', type: 'int' })
   version: number;
 
-  @Column({ name: 'status', default: 'draft' })
+  @Column({ name: 'status', type: 'varchar', default: 'draft' })
   status: 'draft' | 'published';
 
   @Column({ type: 'jsonb' })
@@ -30,9 +29,6 @@ export class CountryPackVersion {
 
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt: Date | null;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
 
   @OneToMany(() => TimelineItem, (item) => item.packVersion)
   timelineItems: TimelineItem[];

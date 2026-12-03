@@ -13,7 +13,7 @@ export class ChatLog {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'user_id' })
+  @Column({ name: 'user_id', type: 'varchar' })
   userId: string;
 
   @Column({ name: 'question', type: 'text' })

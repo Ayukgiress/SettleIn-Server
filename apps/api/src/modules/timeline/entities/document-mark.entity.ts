@@ -2,7 +2,6 @@ import {
   Entity,
   PrimaryColumn,
   Column,
-  CreateDateColumn,
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
@@ -19,7 +18,7 @@ export class DocumentMark {
   @PrimaryColumn({ name: 'document_key' })
   documentKey: string;
 
-  @Column({ name: 'state', default: 'need' })
+  @Column({ name: 'state', type: 'varchar', default: 'need' })
   state: 'have' | 'need';
 
   @Column({ name: 'client_updated_at', type: 'timestamptz', default: () => 'now()' })

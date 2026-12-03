@@ -74,30 +74,27 @@ export class TimelineService {
     educationLevel?: string;
     packContent: Record<string, unknown>;
   }): EngineTimelineItem[] {
-    const items: EngineTimelineItem[] = [];
-    const packItems = params.packContent['items'] as Record<string, unknown> | undefined;
-    if (!packItems) return items;
+    const PRIORITY_MAP: Record<string, number> = { high: 1, medium: 2, low: 3 };
+    const rawItems = params.packContent['items'];
+    if (!rawItems) return [];
+
+    const packItems: Array<Record<string, unknown>> = Array.isArray(rawItems)
+      ? (rawItems as Record<string, unknown>[])
+      : Object.entries(rawItems as Record<string, unknown>).map(([k, v]) => ({ key: k, ...(v as object) }));
 
     const arrival = new Date(params.arrivalDate);
-    let dayOffset = 0;
 
-    for (const [key, item] of Object.entries(packItems)) {
-      const itemData = item as Record<string, unknown>;
-      const priority = (itemData.priority as number) || 1;
+    return packItems.map((itemData, index) => {
+      const key = (itemData['key'] as string) || String(index);
+      const rawPriority = itemData['priority'];
+      const priority = typeof rawPriority === 'number'
+        ? rawPriority
+        : PRIORITY_MAP[String(rawPriority).toLowerCase()] ?? 2;
+      const offset = typeof itemData['due_offset_days'] === 'number' ? (itemData['due_offset_days'] as number) : index * 7;
       const dueDate = new Date(arrival);
-      dueDate.setDate(arrival.getDate() + dayOffset);
-
-      const dueDateStr = dueDate.toISOString().split('T')[0]!;
-      items.push({
-        key,
-        dueDate: dueDateStr,
-        priority,
-      });
-
-      dayOffset += 7;
-    }
-
-    return items;
+      dueDate.setDate(arrival.getDate() + offset);
+      return { key, dueDate: dueDate.toISOString().split('T')[0]!, priority };
+    });
   }
 
   private async getUserProfile(userId: string): Promise<UserProfile | null> {
@@ -154,6 +151,39 @@ export class TimelineService {
     }
   }
 
+  async getItem(userId: string, itemKey: string): Promise<TimelineItemResponseDto> {
+    const item = await this.timelineRepository.findOne({
+      where: { userId, itemKey },
+      relations: ['packVersion'],
+    });
+
+    if (!item) {
+      throw new NotFoundException({ code: 'ITEM_NOT_FOUND', message: 'Timeline item not found' });
+    }
+
+    const packContent = item.packVersion?.content as Record<string, unknown> | undefined;
+    const rawItems = packContent?.['items'];
+    const itemsArr: Record<string, unknown>[] = Array.isArray(rawItems)
+      ? (rawItems as Record<string, unknown>[])
+      : Object.entries((rawItems ?? {}) as Record<string, unknown>).map(([k, v]) => ({ key: k, ...(v as object) }));
+    const itemData = itemsArr.find((i) => i['key'] === itemKey);
+
+    return {
+      itemKey: item.itemKey,
+      title: (itemData?.['title'] as Record<string, string>)?.[item.packVersion?.countryCode?.toLowerCase() ?? 'en'] ||
+             (itemData?.['title'] as Record<string, string>)?.['en'] ||
+             (itemData?.['title'] as string) || item.itemKey,
+      summary: (itemData?.['summary'] as string) || '',
+      steps: (itemData?.['steps'] as string[]) || [],
+      documents: (itemData?.['documents'] as Array<{ key: string; title: string; required: boolean }>) || [],
+      dueDate: new Date(item.dueDate).toISOString().split('T')[0]!,
+      priority: item.priority,
+      status: item.status,
+      isOverdue: item.status !== 'done' && new Date(item.dueDate) < new Date(),
+      clientUpdatedAt: new Date(item.clientUpdatedAt).toISOString(),
+    };
+  }
+
   async getTimeline(userId: string): Promise<TimelineResponseDto> {
     const items = await this.timelineRepository.find({
       where: { userId },
@@ -176,11 +206,11 @@ export class TimelineService {
         summary: (itemData?.['summary'] as string) || '',
         steps: (itemData?.['steps'] as string[]) || [],
         documents: (itemData?.['documents'] as Array<{ key: string; title: string; required: boolean }>) || [],
-        dueDate: item.dueDate.toISOString().split('T')[0]!,
+        dueDate: new Date(item.dueDate).toISOString().split('T')[0]!,
         priority: item.priority,
         status: item.status,
         isOverdue: item.status !== 'done' && new Date(item.dueDate) < new Date(),
-        clientUpdatedAt: item.clientUpdatedAt.toISOString(),
+        clientUpdatedAt: new Date(item.clientUpdatedAt).toISOString(),
       };
     });
 
@@ -215,7 +245,7 @@ export class TimelineService {
       });
     }
 
-    if (clientTime <= item.clientUpdatedAt) {
+    if (clientTime <= new Date(item.clientUpdatedAt)) {
       throw new BadRequestException({
         code: 'STALE_UPDATE',
         message: 'Update is older than current version',
@@ -238,11 +268,11 @@ export class TimelineService {
       summary: (itemData?.['summary'] as string) || '',
       steps: (itemData?.['steps'] as string[]) || [],
       documents: (itemData?.['documents'] as Array<{ key: string; title: string; required: boolean }>) || [],
-      dueDate: item.dueDate.toISOString().split('T')[0]!,
+      dueDate: new Date(item.dueDate).toISOString().split('T')[0]!,
       priority: item.priority,
       status: item.status,
       isOverdue: item.status !== 'done' && new Date(item.dueDate) < new Date(),
-      clientUpdatedAt: item.clientUpdatedAt.toISOString(),
+      clientUpdatedAt: new Date(item.clientUpdatedAt).toISOString(),
     };
   }
 
@@ -281,7 +311,7 @@ export class TimelineService {
       });
     }
 
-    if (clientTime <= item.clientUpdatedAt) {
+    if (clientTime <= new Date(item.clientUpdatedAt)) {
       return;
     }
 
@@ -314,7 +344,7 @@ export class TimelineService {
     });
 
     if (existing) {
-      if (clientTime <= existing.clientUpdatedAt) {
+      if (clientTime <= new Date(existing.clientUpdatedAt)) {
         return;
       }
       existing.state = change.state as 'have' | 'need';
@@ -357,11 +387,11 @@ export class TimelineService {
         summary: (itemData?.['summary'] as string) || '',
         steps: (itemData?.['steps'] as string[]) || [],
         documents: (itemData?.['documents'] as Array<{ key: string; title: string; required: boolean }>) || [],
-        dueDate: item.dueDate.toISOString().split('T')[0]!,
+        dueDate: new Date(item.dueDate).toISOString().split('T')[0]!,
         priority: item.priority,
         status: item.status,
         isOverdue: item.status !== 'done' && new Date(item.dueDate) < new Date(),
-        clientUpdatedAt: item.clientUpdatedAt.toISOString(),
+        clientUpdatedAt: new Date(item.clientUpdatedAt).toISOString(),
       };
     });
 
@@ -375,7 +405,7 @@ export class TimelineService {
         itemKey: d.itemKey,
         documentKey: d.documentKey,
         state: d.state,
-        clientUpdatedAt: d.clientUpdatedAt.toISOString(),
+        clientUpdatedAt: new Date(d.clientUpdatedAt).toISOString(),
       })),
       serverTime: new Date().toISOString(),
     };
@@ -400,7 +430,7 @@ export class TimelineService {
     });
 
     if (mark) {
-      if (clientTime <= mark.clientUpdatedAt) {
+      if (clientTime <= new Date(mark.clientUpdatedAt)) {
         throw new BadRequestException({
           code: 'STALE_UPDATE',
           message: 'Update is older than current version',
@@ -424,7 +454,7 @@ export class TimelineService {
       itemKey: mark.itemKey,
       documentKey: mark.documentKey,
       state: mark.state,
-      clientUpdatedAt: mark.clientUpdatedAt.toISOString(),
+      clientUpdatedAt: new Date(mark.clientUpdatedAt).toISOString(),
     };
   }
 }

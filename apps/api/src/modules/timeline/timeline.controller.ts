@@ -33,6 +33,17 @@ export class TimelineController {
     return this.timelineService.getTimeline(user.id);
   }
 
+  @Get(':itemKey')
+  @ApiOperation({ summary: 'Get a single timeline item' })
+  @ApiParam({ name: 'itemKey', example: 'health_coverage_msp' })
+  @ApiResponse({ type: TimelineItemResponseDto })
+  async getItem(
+    @CurrentUser() user: User,
+    @Param('itemKey') itemKey: string,
+  ): Promise<TimelineItemResponseDto> {
+    return this.timelineService.getItem(user.id, itemKey);
+  }
+
   @Patch(':itemKey')
   @ApiOperation({ summary: 'Update timeline item status' })
   @ApiParam({ name: 'itemKey', example: 'apply_sin' })
