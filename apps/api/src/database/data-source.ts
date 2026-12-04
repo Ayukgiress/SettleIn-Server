@@ -10,10 +10,12 @@ import { PackChunk } from '../modules/country-packs/entities/pack-chunk.entity';
 import { TimelineItem } from '../modules/timeline/entities/timeline-item.entity';
 import { DocumentMark } from '../modules/timeline/entities/document-mark.entity';
 import { DocumentAttachment } from '../modules/timeline/entities/document-attachment.entity';
+import { NotificationDevice } from '../modules/notifications/entities/notification-device.entity';
+import { NotificationDelivery } from '../modules/notifications/entities/notification-delivery.entity';
 
 config();
 
-const entities = [User, UserProfile, RefreshToken, ChatLog, AnalyticsEvent, CountryPackVersion, PackChunk, TimelineItem, DocumentMark, DocumentAttachment];
+const entities = [User, UserProfile, RefreshToken, ChatLog, AnalyticsEvent, CountryPackVersion, PackChunk, TimelineItem, DocumentMark, DocumentAttachment, NotificationDevice, NotificationDelivery];
 const migrations = [__dirname + '/migrations/*{.ts,.js}'];
 
 export const dataSourceOptions: DataSourceOptions = {

@@ -7,7 +7,7 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, LessThan } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { ChatLog } from './entities/chat-log.entity';
 import { User } from '@modules/users/entities/user.entity';
@@ -204,6 +204,43 @@ export class ChatService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+  }
+
+  async getHistory(
+    userId: string,
+    limit: number,
+    cursor?: string,
+  ): Promise<{ messages: { id: string; role: string; text: string; sources: string[]; createdAt: Date }[]; nextCursor: string | null }> {
+    const take = Math.min(limit, 100);
+    const where: Record<string, unknown> = { userId };
+    if (cursor) {
+      where['createdAt'] = LessThan(new Date(cursor));
+    }
+
+    const logs = await this.chatLogRepository.find({
+      where,
+      order: { createdAt: 'DESC' },
+      take: take + 1,
+    });
+
+    const hasMore = logs.length > take;
+    const items = hasMore ? logs.slice(0, take) : logs;
+
+    const messages = items.flatMap((log) => [
+      { id: `${log.id}-q`, role: 'user', text: log.question, sources: [], createdAt: log.createdAt },
+      {
+        id: `${log.id}-a`,
+        role: 'assistant',
+        text: log.answer,
+        sources: (log.sources as { sourceUrl?: string; chunkKey?: string }[]).map(
+          (s) => s.sourceUrl || s.chunkKey || '',
+        ),
+        createdAt: log.createdAt,
+      },
+    ]);
+
+    const nextCursor = hasMore ? items[items.length - 1]!.createdAt.toISOString() : null;
+    return { messages, nextCursor };
   }
 
   private incrementCounters(userId: string): void {

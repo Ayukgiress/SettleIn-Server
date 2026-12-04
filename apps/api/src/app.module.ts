@@ -8,6 +8,8 @@ import { CountryPacksModule } from './modules/country-packs/country-packs.module
 import { TimelineModule } from './modules/timeline/timeline.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { CommunityModule } from './modules/community/community.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     TimelineModule,
     ChatModule,
     AnalyticsModule,
+    NotificationsModule,
+    CommunityModule,
   ],
 })
 export class AppModule {}

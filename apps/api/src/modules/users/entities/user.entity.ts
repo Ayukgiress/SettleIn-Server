@@ -29,6 +29,15 @@ export class User {
   @Column({ type: 'varchar', length: 5, default: 'en' })
   language: string;
 
+  @Column({ name: 'notif_overdue', type: 'boolean', default: true })
+  notifOverdue: boolean;
+
+  @Column({ name: 'notif_due_soon', type: 'boolean', default: true })
+  notifDueSoon: boolean;
+
+  @Column({ name: 'notif_announcements', type: 'boolean', default: true })
+  notifAnnouncements: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

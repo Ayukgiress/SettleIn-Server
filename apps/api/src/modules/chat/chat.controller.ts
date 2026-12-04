@@ -1,5 +1,5 @@
-import { Controller, Post, Body, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import { Controller, Post, Get, Body, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { ChatService } from './chat.service';
 import { AskQuestionDto } from './dto/ask-question.dto';
 import { ChatResponseDto } from './dto/chat-response.dto';
@@ -22,5 +22,17 @@ export class ChatController {
     @Body() dto: AskQuestionDto,
   ): Promise<ChatResponseDto> {
     return this.chatService.askQuestion(user.id, dto);
+  }
+
+  @Get('history')
+  @ApiOperation({ summary: 'Get chat history for the authenticated user' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'cursor', required: false, type: String })
+  async getHistory(
+    @CurrentUser() user: User,
+    @Query('limit') limit = 50,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.chatService.getHistory(user.id, Number(limit), cursor);
   }
 }

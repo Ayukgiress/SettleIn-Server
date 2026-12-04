@@ -16,6 +16,11 @@ export class SyncTimelineChangeDto {
   @ApiProperty()
   @IsISO8601()
   clientUpdatedAt: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
 }
 
 export class SyncDocumentChangeDto {
@@ -35,9 +40,19 @@ export class SyncDocumentChangeDto {
   @ApiProperty()
   @IsISO8601()
   clientUpdatedAt: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
 }
 
 export class SyncRequestDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
+
   @ApiProperty({ type: [SyncTimelineChangeDto] })
   @IsArray()
   @ValidateNested({ each: true })
