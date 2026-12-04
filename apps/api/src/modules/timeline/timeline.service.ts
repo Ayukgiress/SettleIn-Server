@@ -36,6 +36,64 @@ export class TimelineService {
     private packRepository: Repository<CountryPackVersion>,
   ) {}
 
+  async getWidgetSummary(userId: string): Promise<{
+    overdueCount: number;
+    totalCount: number;
+    doneCount: number;
+    nextItems: { itemKey: string; title: string; dueDate: string; priority: number }[];
+  }> {
+    const items = await this.timelineRepository.find({
+      where: { userId },
+      relations: ['packVersion'],
+      order: { dueDate: 'ASC', priority: 'ASC' },
+    });
+
+    const now = new Date();
+    const overdueCount = items.filter((i) => i.status !== 'done' && new Date(i.dueDate) < now).length;
+    const doneCount = items.filter((i) => i.status === 'done').length;
+
+    const upcoming = items
+      .filter((i) => i.status !== 'done' && new Date(i.dueDate) >= now)
+      .slice(0, 3)
+      .map((item) => {
+        const packContent = item.packVersion?.content as Record<string, unknown> | undefined;
+        const itemContent = packContent?.['items'] as Record<string, unknown> | undefined;
+        const itemData = itemContent?.[item.itemKey] as Record<string, unknown> | undefined;
+        return {
+          itemKey: item.itemKey,
+          title: (itemData?.['title'] as string) || item.itemKey,
+          dueDate: new Date(item.dueDate).toISOString().split('T')[0]!,
+          priority: item.priority,
+        };
+      });
+
+    return {
+      overdueCount,
+      totalCount: items.length,
+      doneCount,
+      nextItems: upcoming,
+    };
+  }
+
+  async getAttachments(
+    userId: string,
+    itemKey: string,
+    docKey: string,
+  ): Promise<{ id: string; fileUrl: string; mimeType: string; createdAt: string }[]> {
+    const attachments = await this.documentAttachmentRepository.find({
+      where: { userId, itemKey, docKey },
+      order: { createdAt: 'DESC' },
+    });
+
+    const baseUrl = (process.env.API_BASE_URL ?? '').replace(/\/$/, '');
+    return attachments.map((a) => ({
+      id: a.id,
+      fileUrl: `${baseUrl}/${a.filePath.replace(/\\/g, '/')}`,
+      mimeType: a.mimeType,
+      createdAt: a.createdAt.toISOString(),
+    }));
+  }
+
   async saveDocumentAttachment(
     userId: string,
     itemKey: string,

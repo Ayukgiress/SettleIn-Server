@@ -30,6 +30,12 @@ import { User } from '@modules/users/entities/user.entity';
 export class TimelineController {
   constructor(private readonly timelineService: TimelineService) {}
 
+  @Get('widget')
+  @ApiOperation({ summary: 'Lightweight timeline summary for widgets' })
+  async getWidgetSummary(@CurrentUser() user: User) {
+    return this.timelineService.getWidgetSummary(user.id);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Get user timeline' })
   @ApiResponse({ type: TimelineResponseDto })
@@ -68,6 +74,18 @@ export class TimelineController {
     @Body() dto: SyncRequestDto,
   ): Promise<SyncResponseDto> {
     return this.timelineService.sync(user.id, dto);
+  }
+
+  @Get('documents/:itemKey/:docKey/attachments')
+  @ApiOperation({ summary: 'List attachments for a document' })
+  @ApiParam({ name: 'itemKey', example: 'apply_sin' })
+  @ApiParam({ name: 'docKey', example: 'sin_application' })
+  async getAttachments(
+    @CurrentUser() user: User,
+    @Param('itemKey') itemKey: string,
+    @Param('docKey') docKey: string,
+  ) {
+    return this.timelineService.getAttachments(user.id, itemKey, docKey);
   }
 
   @Post('documents/:itemKey/:docKey/upload')
