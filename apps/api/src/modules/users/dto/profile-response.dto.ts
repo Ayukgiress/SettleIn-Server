@@ -35,7 +35,10 @@ export class ProfileResponseDto {
   @ApiProperty()
   createdAt: Date;
 
-  static fromUserAndProfile(user: { id: string; email: string; language: string }, profile: UserProfile): ProfileResponseDto {
+  @ApiProperty()
+  notificationPreferences: { overdue: boolean; dueSoon: boolean; announcements: boolean };
+
+  static fromUserAndProfile(user: { id: string; email: string; language: string; notifOverdue: boolean; notifDueSoon: boolean; notifAnnouncements: boolean }, profile: UserProfile): ProfileResponseDto {
     const dto = new ProfileResponseDto();
     dto.id = user.id;
     dto.email = user.email;
@@ -48,6 +51,11 @@ export class ProfileResponseDto {
     dto.originCountry = profile.originCountry || undefined;
     dto.educationLevel = profile.educationLevel || undefined;
     dto.createdAt = profile.user?.createdAt || new Date();
+    dto.notificationPreferences = {
+      overdue: user.notifOverdue,
+      dueSoon: user.notifDueSoon,
+      announcements: user.notifAnnouncements,
+    };
     return dto;
   }
 }

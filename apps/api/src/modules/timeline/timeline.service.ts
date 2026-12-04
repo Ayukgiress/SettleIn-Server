@@ -383,7 +383,7 @@ export class TimelineService {
   private async applyTimelineChange(
     entityManager: EntityManager,
     userId: string,
-    change: { itemKey: string; status: string; clientUpdatedAt: string },
+    change: { itemKey: string; status: string; clientUpdatedAt: string; deviceId?: string },
   ): Promise<void> {
     const item = await entityManager.findOne(TimelineItem, {
       where: { userId, itemKey: change.itemKey },
@@ -399,9 +399,12 @@ export class TimelineService {
       });
     }
 
-    if (clientTime <= new Date(item.clientUpdatedAt)) {
-      return;
-    }
+    const existingTime = new Date(item.clientUpdatedAt);
+    if (clientTime < existingTime) return;
+    if (
+      clientTime.getTime() === existingTime.getTime() &&
+      (change.deviceId ?? '') <= ((item as TimelineItem & { deviceId?: string }).deviceId ?? '')
+    ) return;
 
     item.status = change.status as 'not_started' | 'in_progress' | 'done';
     item.clientUpdatedAt = clientTime;
@@ -413,7 +416,7 @@ export class TimelineService {
   private async applyDocumentChange(
     entityManager: EntityManager,
     userId: string,
-    change: { itemKey: string; documentKey: string; state: string; clientUpdatedAt: string },
+    change: { itemKey: string; documentKey: string; state: string; clientUpdatedAt: string; deviceId?: string },
   ): Promise<void> {
     const clientTime = new Date(change.clientUpdatedAt);
     if (clientTime > new Date(Date.now() + 60000)) {
@@ -432,9 +435,13 @@ export class TimelineService {
     });
 
     if (existing) {
-      if (clientTime <= new Date(existing.clientUpdatedAt)) {
-        return;
-      }
+      const existingTime = new Date(existing.clientUpdatedAt);
+      if (clientTime < existingTime) return;
+      if (
+        clientTime.getTime() === existingTime.getTime() &&
+        (change.deviceId ?? '') <= ((existing as DocumentMark & { deviceId?: string }).deviceId ?? '')
+      ) return;
+
       existing.state = change.state as 'have' | 'need';
       existing.clientUpdatedAt = clientTime;
       await entityManager.save(existing);
