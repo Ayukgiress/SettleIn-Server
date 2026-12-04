@@ -4,7 +4,7 @@ import { Repository, ILike } from 'typeorm';
 import { CommunityQuestion } from './entities/community-question.entity';
 import { CommunityAnswer } from './entities/community-answer.entity';
 import { AnswerVote } from './entities/answer-vote.entity';
-import { CreateQuestionDto, VoteAnswerDto } from './dto/community.dto';
+import { CreateQuestionDto, VoteAnswerDto, CreateAnswerDto, VerifyAnswerDto } from './dto/community.dto';
 import { User } from '@modules/users/entities/user.entity';
 
 @Injectable()
@@ -67,6 +67,58 @@ export class CommunityService {
       relations: ['answers', 'user'],
     });
     return this.formatQuestion(full!, new Map());
+  }
+
+  async getQuestion(userId: string, questionId: string) {
+    const q = await this.questionRepo.findOne({
+      where: { id: questionId },
+      relations: ['answers', 'answers.user', 'user'],
+    });
+    if (!q) throw new NotFoundException('Question not found');
+
+    const answerIds = q.answers.map((a) => a.id);
+    const votes = answerIds.length
+      ? await this.voteRepo.find({ where: answerIds.map((id) => ({ userId, answerId: id })) })
+      : [];
+    const voteMap = new Map(votes.map((v) => [v.answerId, v.vote]));
+    return this.formatQuestion(q, voteMap);
+  }
+
+  async createAnswer(userId: string, questionId: string, dto: CreateAnswerDto) {
+    const question = await this.questionRepo.findOne({ where: { id: questionId } });
+    if (!question) throw new NotFoundException('Question not found');
+
+    const answer = this.answerRepo.create({ userId, questionId, body: dto.body });
+    await this.answerRepo.save(answer);
+
+    const full = await this.answerRepo.findOne({ where: { id: answer.id }, relations: ['user'] });
+    const a = full!;
+    return {
+      id: a.id,
+      body: a.body,
+      authorName: (a.user as User & { email?: string })?.email?.split('@')[0] ?? 'Anonymous',
+      isVerified: a.isVerified,
+      upvotes: a.upvotes,
+      downvotes: a.downvotes,
+      userVote: null,
+      createdAt: a.createdAt.toISOString(),
+    };
+  }
+
+  async verifyAnswer(answerId: string, dto: VerifyAnswerDto) {
+    const answer = await this.answerRepo.findOne({ where: { id: answerId }, relations: ['user'] });
+    if (!answer) throw new NotFoundException('Answer not found');
+    answer.isVerified = dto.isVerified;
+    await this.answerRepo.save(answer);
+    return {
+      id: answer.id,
+      body: answer.body,
+      authorName: (answer.user as User & { email?: string })?.email?.split('@')[0] ?? 'Anonymous',
+      isVerified: answer.isVerified,
+      upvotes: answer.upvotes,
+      downvotes: answer.downvotes,
+      createdAt: answer.createdAt.toISOString(),
+    };
   }
 
   async voteOnAnswer(userId: string, answerId: string, dto: VoteAnswerDto) {

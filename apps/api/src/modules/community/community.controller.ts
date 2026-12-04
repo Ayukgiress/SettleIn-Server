@@ -1,7 +1,7 @@
-import { Controller, Get, Post, Param, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { CommunityService } from './community.service';
-import { CreateQuestionDto, VoteAnswerDto } from './dto/community.dto';
+import { CreateQuestionDto, VoteAnswerDto, CreateAnswerDto, VerifyAnswerDto } from './dto/community.dto';
 import { JwtAuthGuard } from '@common/guards/jwt-auth.guard';
 import { CurrentUser } from '@common/decorators/current-user.decorator';
 import { User } from '@modules/users/entities/user.entity';
@@ -31,6 +31,28 @@ export class CommunityController {
   @ApiOperation({ summary: 'Submit a new question' })
   createQuestion(@CurrentUser() user: User, @Body() dto: CreateQuestionDto) {
     return this.communityService.createQuestion(user.id, dto);
+  }
+
+  @Get('questions/:id')
+  @ApiOperation({ summary: 'Get a single question with answers' })
+  getQuestion(@CurrentUser() user: User, @Param('id') id: string) {
+    return this.communityService.getQuestion(user.id, id);
+  }
+
+  @Post('questions/:id/answers')
+  @ApiOperation({ summary: 'Post an answer to a question' })
+  createAnswer(
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Body() dto: CreateAnswerDto,
+  ) {
+    return this.communityService.createAnswer(user.id, id, dto);
+  }
+
+  @Patch('answers/:id/verify')
+  @ApiOperation({ summary: 'Mark an answer as verified (moderator/admin)' })
+  verifyAnswer(@Param('id') id: string, @Body() dto: VerifyAnswerDto) {
+    return this.communityService.verifyAnswer(id, dto);
   }
 
   @Post('answers/:answerId/vote')
